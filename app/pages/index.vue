@@ -10,7 +10,8 @@ definePageMeta({ layout: false })
 const homeNav = SITE_NAV.filter(item => item.to !== '/watches')
 
 // The edge colour of the stars image. The homepage is always this night sky,
-// whatever the site theme, so the picture fades into the page.
+// whatever the site theme, so the picture fades into the page. That is also
+// why it has no theme toggle; the header on every other page keeps one.
 const NIGHT = '#060715'
 
 useSeoMeta({
@@ -43,7 +44,6 @@ useHead({ htmlAttrs: { style: `background-color: ${NIGHT}` } })
     <nav class="home-nav" aria-label="Primary navigation">
       <NuxtLink v-for="item in homeNav" :key="item.to" :to="item.to">{{ item.label }}</NuxtLink>
       <a :href="CV_URL" target="_blank" rel="noopener">CV</a>
-      <ThemeToggle />
     </nav>
     <p class="home-footer">
       <NuxtLink to="/sitemap">Site map</NuxtLink>
