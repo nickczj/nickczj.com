@@ -7,7 +7,7 @@ COPY Cargo.toml Cargo.lock* ./
 COPY src ./src
 RUN cargo build --release --locked
 
-FROM ghcr.io/home-assistant/aarch64-base:3.24-2026.11.0@sha256:48408ed8587f35994babee9ff7ef3e6c6fd3f87ea07fb1f4b11ff1c42401e92a
+FROM ghcr.io/home-assistant/aarch64-base:3.24-2026.11.1@sha256:c1c5c5d83c7b5e75489c0751da127b07314fcf1984c99e24d0dbbe5f1184b4e5
 
 ARG BUILD_VERSION=0.1.6
 ARG BUILD_ARCH=aarch64
