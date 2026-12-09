@@ -201,6 +201,32 @@
       "product": true
     }
   },
+  "straum-expedition-titanium-gray": {
+    "product": {
+      "v": "64a583a383",
+      "w": 2400,
+      "h": 3000,
+      "widths": [
+        800,
+        1600,
+        2400
+      ],
+      "color": "#ffffff",
+      "product": true
+    }
+  },
+  "wmt-monbrey-mb3": {
+    "product": {
+      "v": "9463c6e9a5",
+      "w": 1365,
+      "h": 2048,
+      "widths": [
+        800,
+        1365
+      ],
+      "color": "#483828"
+    }
+  },
   "zelos-visionary-v1": {
     "product": {
       "v": "b2249428b5",
