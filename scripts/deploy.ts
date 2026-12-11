@@ -12,12 +12,15 @@
  *      ship code that is in no commit. Commits not on origin/main yet only get
  *      a warning.
  *   2. Runs `bun run check` (tests, typecheck, audit).
- *   3. Builds with `bun run build:cf`, then checks the build left the tree clean.
+ *   3. Deletes any `.output` left by a local `bun run build` or `bun run preview`
+ *      (during prerender Nuxt Content can fetch its SQL dumps from there, so
+ *      a stale one ships old content), then builds with `bun run build:cf` and
+ *      checks the build left the tree clean.
  *   4. Uploads `dist` to the `main` branch with the repo's pinned Wrangler.
  *   5. Waits until nickczj.com serves the new build, checks a few key pages
  *      return 200, and checks Cloudflare lists this commit as production.
  */
-import { readFile } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const PROJECT = 'nickczj-com'
@@ -135,6 +138,9 @@ async function main() {
   await run(root, ['bun', 'run', 'check'], 'bun run check')
 
   step('Building for Cloudflare Pages (bun run build:cf)')
+  // A leftover .output from a local node build can feed the prerender stale
+  // Nuxt Content dumps, so the deploy would quietly ship old content.
+  await rm(join(root, '.output'), { recursive: true, force: true })
   await run(root, ['bun', 'run', 'build:cf'], 'The build')
   const after = await git(root, 'status', '--porcelain')
   if (after) fail(`The build changed tracked files, so dist would not match ${sha.slice(0, 7)}:\n${after}`)
