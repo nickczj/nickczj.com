@@ -3,6 +3,8 @@
 // every node has gone quiet, the home connection is down; this runs outside
 // the home, so it can still send the alert.
 
+import { LATEST_TS_PER_NODE_SQL } from '../../../shared/homelab/sql'
+
 /** Seconds without any heartbeat before the home counts as offline. The
  * normal worst case between pushes is about 250 s (pi5 timer jitter). */
 export const STALE_AFTER_SECONDS = 360
@@ -117,8 +119,10 @@ type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
 export async function runWatchdog(env: WatchdogEnv, nowTs = Math.floor(Date.now() / 1000), fetcher: Fetch = fetch) {
   const db = env.HOMELAB_DB
+  // Index seeks only: a GROUP BY here read all of `metrics` every run and
+  // used up D1's free daily rows-read quota (see shared/homelab/sql.ts).
   const nodeRows = await db
-    .prepare('SELECT node_id, MAX(ts) AS last_ts FROM metrics GROUP BY node_id')
+    .prepare(LATEST_TS_PER_NODE_SQL)
     .all<{ node_id: string; last_ts: number }>()
   const nodes = (nodeRows.results ?? []).map((row) => ({ nodeId: row.node_id, lastTs: Number(row.last_ts) }))
 

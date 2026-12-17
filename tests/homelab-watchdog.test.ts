@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { LATEST_TS_PER_NODE_SQL } from '../shared/homelab/sql'
 import {
   alertText,
   decide,
@@ -103,7 +104,7 @@ function fakeDb(metrics: { node_id: string; ts: number }[], incidents: Incident[
           return statement
         },
         async all<T>() {
-          if (query.includes('GROUP BY node_id')) {
+          if (query === LATEST_TS_PER_NODE_SQL) {
             const last = new Map<string, number>()
             for (const row of metrics) last.set(row.node_id, Math.max(last.get(row.node_id) ?? 0, row.ts))
             return { results: [...last].map(([node_id, last_ts]) => ({ node_id, last_ts })) as T[] }
