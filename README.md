@@ -29,10 +29,11 @@ For Cloudflare runtime parity (Content uses D1 at runtime):
 
 ```bash
 bun run build:cf
-bunx wrangler pages dev dist \
-  --d1 DB=nickczj-content \
-  --d1 HOMELAB_DB=nickczj-homelab-status
+bunx wrangler d1 migrations apply HOMELAB_DB --local   # local homelab schema; re-run after adding a migration
+bunx wrangler pages dev dist
 ```
+
+`pages dev` takes both D1 bindings (`DB`, `HOMELAB_DB`) from `wrangler.toml`, so it uses the same local databases as `wrangler d1 ... --local`. Don't pass `--d1 HOMELAB_DB=nickczj-homelab-status`. Wrangler reads that value as a database ID, not a name, and opens a separate, empty local database, so `/api/status` reports `source: none`. Nuxt Content fills `DB` on its first query. The local homelab tables start empty: add rows with `bunx wrangler d1 execute nickczj-homelab-status --local --command "INSERT ..."`.
 
 ## Content
 
