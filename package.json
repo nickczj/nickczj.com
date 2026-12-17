@@ -19,7 +19,8 @@
     "typecheck": "nuxt typecheck",
     "audit": "bun audit --audit-level=high --ignore=GHSA-mrhx-c7xc-m3w5",
     "postinstall": "nuxt prepare",
-    "deploy": "bun run scripts/deploy.ts"
+    "deploy": "bun run scripts/deploy.ts",
+    "cf": "bun run scripts/cloudflare-auth.ts"
   },
   "dependencies": {
     "@nuxt/content": "^3.16.2",

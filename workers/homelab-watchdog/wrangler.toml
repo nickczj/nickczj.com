@@ -1,6 +1,6 @@
 # Home internet watchdog: a scheduled Worker, separate from the Pages project.
-# Pages Functions cannot run on a schedule. Deploy from this folder with
-# `bunx wrangler deploy`. See README.md here.
+# Pages Functions cannot run on a schedule. Deploy from the repo root with
+# `bun run cf deploy -c workers/homelab-watchdog/wrangler.toml`. See README.md here.
 name = "homelab-watchdog"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
@@ -21,5 +21,6 @@ migrations_dir = "../../migrations"
 [observability]
 enabled = true
 
-# Secrets (set with `bunx wrangler secret put <NAME>`, never in this file):
+# Secrets (set with `bun run cf secret put <NAME> -c <this file>` from the
+# repo root, never in this file):
 #   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID

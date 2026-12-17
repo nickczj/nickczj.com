@@ -6,7 +6,7 @@
 //      from the https://nickczj.com/callback?code=... URL.
 //   3. bun run scripts/spotify-auth.ts <code>
 //   4. Push the new token to Cloudflare Pages:
-//      bunx wrangler pages secret put SPOTIFY_REFRESH_TOKEN --project-name nickczj-com
+//      bun run cf pages secret put SPOTIFY_REFRESH_TOKEN --project-name nickczj-com
 import { randomBytes } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 
@@ -75,4 +75,4 @@ const next = /^SPOTIFY_REFRESH_TOKEN=/m.test(env)
 await writeFile(envPath, next)
 
 console.log('Updated SPOTIFY_REFRESH_TOKEN in .env.')
-console.log('Next: bunx wrangler pages secret put SPOTIFY_REFRESH_TOKEN --project-name nickczj-com')
+console.log('Next: bun run cf pages secret put SPOTIFY_REFRESH_TOKEN --project-name nickczj-com')

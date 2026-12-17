@@ -16,12 +16,14 @@
  *      (during prerender Nuxt Content can fetch its SQL dumps from there, so
  *      a stale one ships old content), then builds with `bun run build:cf` and
  *      checks the build left the tree clean.
- *   4. Uploads `dist` to the `main` branch with the repo's pinned Wrangler.
+ *   4. Uploads `dist` to the `main` branch with the repo's pinned Wrangler,
+ *      using the deploy token from the login Keychain (scripts/cloudflare-auth.ts).
  *   5. Waits until nickczj.com serves the new build, checks a few key pages
  *      return 200, and checks Cloudflare lists this commit as production.
  */
 import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
+import { cloudflareEnv } from './cloudflare-auth'
 
 const PROJECT = 'nickczj-com'
 const SITE = 'https://nickczj.com'
@@ -38,8 +40,8 @@ function step(message: string) {
   console.log(`\n▸ ${message}`)
 }
 
-async function capture(cmd: string[], cwd?: string): Promise<{ code: number, out: string, err: string }> {
-  const proc = Bun.spawn(cmd, { cwd, stdout: 'pipe', stderr: 'pipe' })
+async function capture(cmd: string[], cwd?: string, env?: Record<string, string>): Promise<{ code: number, out: string, err: string }> {
+  const proc = Bun.spawn(cmd, { cwd, stdout: 'pipe', stderr: 'pipe', ...(env && { env: { ...process.env, ...env } }) })
   const [out, err, code] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
@@ -54,8 +56,8 @@ async function git(root: string, ...args: string[]): Promise<string> {
   return out
 }
 
-async function run(root: string, cmd: string[], label: string) {
-  const proc = Bun.spawn(cmd, { cwd: root, stdout: 'inherit', stderr: 'inherit' })
+async function run(root: string, cmd: string[], label: string, env?: Record<string, string>) {
+  const proc = Bun.spawn(cmd, { cwd: root, stdout: 'inherit', stderr: 'inherit', ...(env && { env: { ...process.env, ...env } }) })
   if (await proc.exited !== 0) fail(`${label} failed.`)
 }
 
@@ -96,11 +98,11 @@ export async function verifyLive(buildId: string, attempts = 20) {
 }
 
 /** Checks Cloudflare lists `sha` as the newest production deployment. */
-export async function verifyCloudflare(root: string, sha: string): Promise<string> {
+export async function verifyCloudflare(root: string, sha: string, env?: Record<string, string>): Promise<string> {
   const { code, out, err } = await capture([
     wrangler(root), 'pages', 'deployment', 'list',
     '--project-name', PROJECT, '--environment', 'production', '--json'
-  ], root)
+  ], root, env)
   if (code !== 0) fail(`Could not list deployments: ${err}`)
   const [latest] = JSON.parse(out) as { Source?: string, Branch?: string, Deployment?: string }[]
   if (!latest?.Source || !sha.startsWith(latest.Source) || latest.Branch !== PRODUCTION_BRANCH) {
@@ -134,6 +136,10 @@ async function main() {
     console.warn(`  ! ${ahead.out} commit(s) not on origin/${PRODUCTION_BRANCH} (as of the last fetch); production will be ahead of GitHub.`)
   }
 
+  // The upload authenticates with the deploy token from the login Keychain,
+  // not a wrangler login. Read it now so a missing token fails before the build.
+  const cf: Record<string, string> = dryRun ? {} : await cloudflareEnv('deploy').catch((error: Error) => fail(error.message))
+
   step('Running tests, typecheck and audit (bun run check)')
   await run(root, ['bun', 'run', 'check'], 'bun run check')
 
@@ -160,11 +166,11 @@ async function main() {
     '--commit-hash', sha,
     '--commit-message', subject,
     '--commit-dirty=false'
-  ], 'The upload')
+  ], 'The upload', cf)
 
   step(`Checking ${SITE}`)
   await verifyLive(buildId)
-  const url = await verifyCloudflare(root, sha)
+  const url = await verifyCloudflare(root, sha, cf)
 
   console.log(`\n✓ ${sha.slice(0, 7)} is live on ${SITE}${url ? ` (${url})` : ''}`)
 }

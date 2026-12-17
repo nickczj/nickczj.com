@@ -19,7 +19,8 @@
  *      `.cache/watch-photos/watches/<slug>/<id>.<hash>-<width>.<ext>`;
  *   3. records dimensions and a placeholder colour in `app/data/watch-photos.json`;
  *   4. with `--upload`, puts the variants in the R2 bucket served at
- *      media.nickczj.com, using the repo's pinned Wrangler.
+ *      media.nickczj.com through R2's S3 API, with the media token from the
+ *      login Keychain (scripts/cloudflare-auth.ts).
  *
  * HEIC/HEIF exports from Photos or Immich are converted with macOS `sips` first.
  * File names carry a content hash, so re-shooting a photo produces new URLs and
@@ -30,8 +31,10 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, extname, join, resolve } from 'node:path'
+import { S3Client } from 'bun'
 import sharp from 'sharp'
 import { SLUG_PATTERN } from '../shared/watches/schema'
+import { r2Credentials, type R2Credentials } from './cloudflare-auth'
 import {
   PHOTO_FORMATS,
   photoKey,
@@ -259,17 +262,21 @@ export async function writeManifest(manifest: PhotoManifest, path = MANIFEST_PAT
   await writeFile(path, JSON.stringify(sorted, null, 2) + '\n')
 }
 
-async function upload(files: OutputFile[], bucket: string): Promise<void> {
-  const wrangler = join(ROOT, 'node_modules', '.bin', 'wrangler')
+export async function upload(files: OutputFile[], bucket: string, r2: R2Credentials): Promise<void> {
+  const s3 = new S3Client({ ...r2, bucket, region: 'auto' })
   for (const file of files) {
-    const proc = Bun.spawn([
-      wrangler, 'r2', 'object', 'put', `${bucket}/${file.key}`,
-      '--file', file.path,
-      '--content-type', file.contentType,
-      '--cache-control', CACHE_CONTROL,
-      '--remote'
-    ], { cwd: ROOT, stdout: 'ignore', stderr: 'inherit' })
-    if (await proc.exited !== 0) throw new Error(`upload failed: ${file.key}`)
+    // Bun's S3 write() drops Cache-Control, so sign a short-lived PUT URL and
+    // send the headers with the request.
+    const url = s3.presign(file.key, { method: 'PUT', expiresIn: 300 })
+    const response = await fetch(url, {
+      method: 'PUT',
+      body: await readFile(file.path),
+      headers: { 'Content-Type': file.contentType, 'Cache-Control': CACHE_CONTROL }
+    })
+    if (!response.ok) {
+      const code = /<Code>([^<]+)<\/Code>/.exec(await response.text())?.[1]
+      throw new Error(`upload failed: ${file.key} (HTTP ${response.status}${code ? ` ${code}` : ''})`)
+    }
     console.log(`  ↑ ${bucket}/${file.key}`)
   }
 }
@@ -305,6 +312,10 @@ async function main(argv: string[]): Promise<void> {
     console.warn(`  ! content/watches/${slug}.md does not exist yet`)
   }
 
+  // Uploads use the media token from the login Keychain; check it before the
+  // image work so a missing or rejected token fails first.
+  const r2 = shouldUpload ? await r2Credentials('media') : null
+
   const manifest = await readManifest()
   const scratch = await mkdtemp(join(tmpdir(), 'watch-photos-'))
   const processed: { id: string, files: OutputFile[] }[] = []
@@ -325,8 +336,8 @@ async function main(argv: string[]): Promise<void> {
   await writeManifest(manifest)
   console.log(`  ✓ manifest updated: app/data/watch-photos.json`)
 
-  if (shouldUpload) {
-    await upload(processed.flatMap(photo => photo.files), bucket)
+  if (r2) {
+    await upload(processed.flatMap(photo => photo.files), bucket, r2)
   } else {
     console.log(`  · not uploaded; files are in .cache/watch-photos/ (re-run with --upload)`)
   }

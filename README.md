@@ -79,11 +79,13 @@ Homepage experiments live in `app/pages/lab/` and exist on the dev server only: 
 - **Serving:** the pages load photos from `runtimeConfig.public.mediaBaseUrl` (`https://media.nickczj.com`, the bucket's custom domain). To preview locally processed photos, run `NUXT_PUBLIC_MEDIA_BASE_URL=/_media bun run dev`; dev serves `.cache/watch-photos` at `/_media`.
 - **Accuracy:** add timegrapher or app readings under `accuracy` (`date`, `seconds_per_day`, optional `note`). Mechanical watches show the COSC −4/+6 s/day band for reference.
 
-One-time setup for the bucket (account-level Cloudflare changes; the custom domain adds a DNS record):
+One-time setup for the bucket (account-level Cloudflare changes, beyond the scoped tokens, so log in for them and out after; the custom domain adds a DNS record):
 
 ```bash
+bunx wrangler login
 bunx wrangler r2 bucket create nickczj-media
 bunx wrangler r2 bucket domain add nickczj-media --domain media.nickczj.com --zone-id <nickczj.com zone id> --min-tls 1.2
+bunx wrangler logout
 ```
 
 ## Homelab Status
@@ -144,16 +146,42 @@ If deploying manually, keep the steps separate:
 
 ```bash
 bun run build:cf
-bunx wrangler pages deploy dist --project-name nickczj-com
+bun run cf pages deploy dist --project-name nickczj-com
 ```
 
 Do not use `bunx wrangler pages deploy` as a Cloudflare dashboard build command — there is no dashboard build for this project.
+
+### Cloudflare credentials
+
+Wrangler on this Mac uses scoped API tokens from the login Keychain, not
+`wrangler login`, whose OAuth token refreshes itself and reaches most of the
+account. `scripts/cloudflare-auth.ts` reads them:
+
+| Keychain item | Token permissions | Used by |
+| --- | --- | --- |
+| `nickczj-cloudflare-deploy` | Account: Cloudflare Pages Edit, D1 Edit, Workers Scripts Edit, Workers Tail Read | `bun run deploy`, `bun run cf <wrangler args>` |
+| `nickczj-cloudflare-media` | R2 Object Read & Write on `nickczj-media` only | `bun run watches:photos --upload`, through R2's S3 API |
+
+Create the deploy token under My Profile → API Tokens, and the media token under
+R2 → Manage API tokens; keep its Token value. Wrangler can't use the media
+token, because Cloudflare's REST API refuses bucket-scoped tokens, so the upload
+derives S3 credentials from it instead. Store each token; the account field is
+the Cloudflare account ID, and `security` prompts for the token:
+
+```bash
+security add-generic-password -U -s nickczj-cloudflare-deploy -a <account id> -w
+```
+
+Run other Wrangler commands that call Cloudflare through `bun run cf`, for
+example `bun run cf d1 list`. Account-wide changes the tokens don't cover, such
+as creating a bucket or a custom domain, need `bunx wrangler login`; run
+`bunx wrangler logout` straight after.
 
 ### D1 Migrations
 
 ```bash
 # Apply homelab schema to remote D1
-bunx wrangler d1 migrations apply HOMELAB_DB --remote
+bun run cf d1 migrations apply HOMELAB_DB --remote
 ```
 
 ### Secrets
@@ -167,7 +195,7 @@ Required Pages secrets:
 Set each one interactively:
 
 ```bash
-bunx wrangler pages secret put <NAME> --project-name nickczj-com
+bun run cf pages secret put <NAME> --project-name nickczj-com
 ```
 
 After rotating a secret, deploy a fresh build and verify the relevant API (`/api/status`, `/api/spotify/now`, or `/api/github/contributions`). Never commit `.env` or `.secrets`.

@@ -23,14 +23,12 @@ which side failed (router, Eight's gateway, or upstream).
 ## Deploy
 
 ```bash
-# from the repo root: schema (once)
-bunx wrangler d1 migrations apply HOMELAB_DB --remote
-
-# from this folder
-cd workers/homelab-watchdog
-bunx wrangler secret put TELEGRAM_BOT_TOKEN   # the homelab alerts bot
-bunx wrangler secret put TELEGRAM_CHAT_ID
-bunx wrangler deploy
+# from the repo root. `bun run cf` is Wrangler with the deploy token from
+# the login Keychain (scripts/cloudflare-auth.ts); -c picks this Worker.
+bun run cf d1 migrations apply HOMELAB_DB --remote   # schema (once)
+bun run cf secret put TELEGRAM_BOT_TOKEN -c workers/homelab-watchdog/wrangler.toml   # the homelab alerts bot
+bun run cf secret put TELEGRAM_CHAT_ID -c workers/homelab-watchdog/wrangler.toml
+bun run cf deploy -c workers/homelab-watchdog/wrangler.toml
 ```
 
 Without the two secrets it still records incidents and logs a warning instead
@@ -40,8 +38,8 @@ of sending.
 
 ```bash
 bun test tests/homelab-watchdog.test.ts     # from the repo root
-bunx wrangler tail homelab-watchdog         # watch the 2-minute runs
-bunx wrangler d1 execute nickczj-homelab-status --remote \
+bun run cf tail homelab-watchdog -c workers/homelab-watchdog/wrangler.toml   # watch the 2-minute runs
+bun run cf d1 execute nickczj-homelab-status --remote \
   --command "SELECT id, datetime(start_ts,'unixepoch','+8 hours') AS start_sgt, duration_s, source, note FROM wan_incidents ORDER BY start_ts DESC"
 ```
 
@@ -50,5 +48,5 @@ variable `WATCHDOG_DRY_RUN=1` on the Worker.
 
 ## Rollback
 
-`bunx wrangler delete homelab-watchdog`. The `wan_incidents` table is harmless
+`bun run cf delete homelab-watchdog -c workers/homelab-watchdog/wrangler.toml` from the repo root. The `wan_incidents` table is harmless
 and can stay.
