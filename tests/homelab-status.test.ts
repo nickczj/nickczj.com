@@ -13,6 +13,7 @@ import {
   writeHomelabSnapshotToMemory
 } from '../server/utils/homelab-status'
 import { buildHomelabFixtureResponse } from '../server/utils/homelab-status-fixtures'
+import { LATEST_SERVICE_STATUS_SQL } from '../shared/homelab/sql'
 
 const payload: HomelabStatusPayload = {
   version: 1,
@@ -309,7 +310,7 @@ class FakeD1 implements HomelabD1Database {
         return null as T | null
       },
       async all<T>() {
-        if (query.includes('FROM service_status')) {
+        if (query === LATEST_SERVICE_STATUS_SQL) {
           const latestMetricTs = new Map<string, number>()
           for (const row of db.metrics) {
             const nodeId = row.node_id ?? 'homelab'

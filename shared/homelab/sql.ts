@@ -31,3 +31,10 @@ const LATEST_METRIC_PER_NODE = `nodes(node_id) AS (
 /** Each node's newest heartbeat, as rows of `{ node_id, last_ts }` ordered by node. */
 export const LATEST_TS_PER_NODE_SQL = `WITH RECURSIVE ${LATEST_METRIC_PER_NODE}
   SELECT node_id, last_ts FROM latest`
+
+/** Service states from each node's newest push, ordered by node, then service. */
+export const LATEST_SERVICE_STATUS_SQL = `WITH RECURSIVE ${LATEST_METRIC_PER_NODE}
+  SELECT s.ts, s.node_id, s.service, s.state
+  FROM latest
+  JOIN service_status s ON s.node_id = latest.node_id AND s.ts = latest.last_ts
+  ORDER BY s.node_id ASC, s.service ASC`

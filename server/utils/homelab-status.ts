@@ -16,6 +16,7 @@ import {
   type HomelabStatusSource,
   type HomelabTone
 } from '../../shared/homelab/types'
+import { LATEST_SERVICE_STATUS_SQL } from '../../shared/homelab/sql'
 
 // The /api/status wire types and helpers live in shared/ so the app can use
 // them too. Re-exported here for the server routes, scripts and tests.
@@ -212,17 +213,10 @@ export async function readHomelabSnapshotFromD1(db: HomelabD1Database) {
   const metrics = (metricRows.results ?? []).map(metricRecordFromD1Row)
   if (!metrics.length) return null
 
+  // Index seeks only: a GROUP BY subquery here read all of `metrics` on
+  // every call (see shared/homelab/sql.ts).
   const serviceRows = await db
-    .prepare(
-      `SELECT s.ts, s.node_id, s.service, s.state
-       FROM service_status s
-       INNER JOIN (
-        SELECT node_id, MAX(ts) AS ts
-        FROM metrics
-        GROUP BY node_id
-       ) latest ON latest.node_id = s.node_id AND latest.ts = s.ts
-       ORDER BY s.node_id ASC, s.service ASC`
-    )
+    .prepare(LATEST_SERVICE_STATUS_SQL)
     .all<HomelabServiceRow>()
 
   return snapshotFromRows(metrics, (serviceRows.results ?? []).map(serviceRecordFromD1Row))
