@@ -1,12 +1,12 @@
 ---
 title: Seiko 5 Sports SRPL93
-description: The black-dial re-creation of Seiko's 1960s 5 Sports diver, nicknamed for NASA flight director Gene Kranz, who wore the original. Limited to 9,999 pieces.
+description: The black-dial re-creation of Seiko's 1960s 5 Sports diver, nicknamed for NASA flight director Gene Kranz, who wore the white-dial original. Limited to 9,999 pieces.
 brand: Seiko
 model: 5 Sports Heritage Design Re-creation Limited Edition
 reference: SRPL93
 nickname: Gene Kranz
-status: admired
-shortlist: true
+status: owned
+acquired: 2026
 movement:
   type: automatic
   caliber: 4R36
@@ -34,3 +34,9 @@ photos:
     source: https://www.seikowatches.com/global-en/products/5sports/srpl93
 tags: [dive, reissue]
 ---
+
+This is Seiko's re-creation of the 6119-8460, a 5 Sports diver from the late 1960s. Collectors call the original the Gene Kranz, after the NASA flight director photographed wearing one in Mission Control during Apollo 11. His had the white dial, which Seiko re-created alongside this one as the SRPL91.
+
+The details follow the original: the 5 shield under the Seiko name, the day in white next to the date in black, a silver bezel that turns both ways, and a recessed crown near 4 o'clock. The case is 38.2 mm across, the same as the original's.
+
+What changed is mostly inside. The 4R36 automatic hacks and can be wound by hand, and water resistance goes from 70 m to 100 m.

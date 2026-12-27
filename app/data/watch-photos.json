@@ -89,6 +89,19 @@
       "color": "#181818"
     }
   },
+  "horloscaphe-nc-003-scaphtek": {
+    "product": {
+      "v": "9a658bfb27",
+      "w": 1366,
+      "h": 1707,
+      "widths": [
+        800,
+        1366
+      ],
+      "color": "#aeafaa",
+      "product": true
+    }
+  },
   "kiwame-tokyo-mune-usuki": {
     "product": {
       "v": "715610e07a",
